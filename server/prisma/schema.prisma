@@ -1,0 +1,150 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                  String             @id @default(uuid())
+  email               String             @unique
+  password            String
+  name                String
+  profilePicture      String?
+  academicHealthScore Int                @default(100)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  subjects            Subject[]
+  studySessions       StudySession[]
+  pomodoroSessions    PomodoroSession[]
+  exams               Exam[]
+  goals               StudyGoal[]
+  achievements        Achievement[]
+  recommendations     Recommendation[]
+  notifications       Notification[]
+  refreshTokens       RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Subject {
+  id            String         @id @default(uuid())
+  name          String
+  code          String?
+  semester      String?
+  credits       Int            @default(3)
+  teacher       String?
+  examDate      DateTime?
+  priority      String         @default("MEDIUM") // LOW, MEDIUM, HIGH
+  targetGrade   String?
+  color         String         @default("#4F46E5") // Hex color coding
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  studySessions StudySession[]
+  exams         Exam[]
+}
+
+model StudySession {
+  id                 String   @id @default(uuid())
+  subjectId          String
+  subject            Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startTime          DateTime
+  endTime            DateTime
+  duration           Int      // in minutes
+  mood               String   // HAPPY, STRESSED, TIRED, BORED, CALM, FOCUSED
+  difficulty         String   // EASY, MEDIUM, HARD
+  productivityRating Int      // 1 to 5
+  environment        String   // LIBRARY, HOME, CAFE, OTHER
+  distractions       Int      // count of interruptions
+  notes              String?
+  tags               String?  // comma-separated tags
+  createdAt          DateTime @default(now())
+}
+
+model PomodoroSession {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startTime    DateTime
+  endTime      DateTime
+  duration     Int      // minutes
+  completed    Boolean  @default(true)
+  distractions Int      @default(0) // count of interruptions
+  focusScore   Int      // calculated focus score
+  createdAt    DateTime @default(now())
+}
+
+model Exam {
+  id             String    @id @default(uuid())
+  title          String
+  type           String    // EXAM, QUIZ, ASSIGNMENT, MIDTERM, FINAL
+  date           DateTime
+  maxMarks       Float
+  obtainedMarks  Float?    // null if not graded yet
+  difficulty     String    // EASY, MEDIUM, HARD
+  confidence     Int       // 1 to 5
+  prepHours      Float     @default(0) // study hours dedicated specifically to this exam
+  subjectId      String
+  subject        Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model StudyGoal {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  type       String   // FOCUS_HOURS, POMODOROS, SUBJECT_STUDY, STREAK
+  target     Float    // e.g. 20 hours, 5 pomodoros
+  current    Float    @default(0)
+  targetDate DateTime
+  completed  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Achievement {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key         String   // e.g. FIRST_STUDY, STREAK_7, PERFECT_WEEK, FOCUS_KING
+  name        String
+  description String
+  unlockedAt  DateTime @default(now())
+}
+
+model Recommendation {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  category  String   // REVISION, AI_PLAN, BURNOUT_WARNING, HABIT
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   // REMINDER, ACHIEVEMENT, BURNOUT, GRADE
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
